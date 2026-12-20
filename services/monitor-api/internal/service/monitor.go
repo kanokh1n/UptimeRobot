@@ -58,3 +58,28 @@ func (srv *MonitorService) GetAll() ([]model.Monitor, error) {
 	}
 	return monitors, nil
 }
+
+func (srv *MonitorService) Delete(id int64) error {
+	if id <= 0 {
+		return ErrInvalidID
+	}
+
+	err := srv.repo.Delete(id)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (srv *MonitorService) GetByID(id int64) (model.Monitor, error) {
+	if id <= 0 {
+		return model.Monitor{}, ErrInvalidID
+	}
+
+	monitor, err := srv.repo.GetByID(id)
+	if err != nil {
+		return model.Monitor{}, err
+	}
+
+	return monitor, nil
+}

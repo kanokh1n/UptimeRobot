@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"sort"
 	"sync"
 	"time"
 
@@ -42,5 +43,27 @@ func (r *MonitorRepository) GetAll() ([]model.Monitor, error) {
 	for _, monitor := range r.data {
 		monitors = append(monitors, monitor)
 	}
+	sort.Slice(monitors, func(i, j int) bool { return monitors[i].ID < monitors[j].ID })
 	return monitors, nil
+}
+
+func (r *MonitorRepository) Delete(id int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, ok := r.data[id]; !ok {
+		return ErrNotFound
+	}
+	delete(r.data, id)
+	return nil
+}
+
+func (r *MonitorRepository) GetByID(id int64) (model.Monitor, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	monitor, ok := r.data[id]
+	if !ok {
+		return model.Monitor{}, ErrNotFound
+	}
+	return monitor, nil
 }
