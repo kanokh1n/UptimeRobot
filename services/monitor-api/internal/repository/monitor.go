@@ -28,6 +28,7 @@ func (r *MonitorRepository) Create(monitor model.Monitor) (model.Monitor, error)
 
 	monitor.ID = r.nextID
 	monitor.CreatedAt = time.Now()
+	monitor.UpdatedAt = time.Now()
 
 	r.data[monitor.ID] = monitor
 	r.nextID++
@@ -65,5 +66,19 @@ func (r *MonitorRepository) GetByID(id int64) (model.Monitor, error) {
 	if !ok {
 		return model.Monitor{}, ErrNotFound
 	}
+	return monitor, nil
+}
+
+func (r *MonitorRepository) Update(id int64, monitor model.Monitor) (model.Monitor, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.data[id]; !ok {
+		return model.Monitor{}, ErrNotFound
+	}
+
+	monitor.CreatedAt = r.data[id].CreatedAt
+	monitor.UpdatedAt = time.Now()
+
+	r.data[id] = monitor
 	return monitor, nil
 }

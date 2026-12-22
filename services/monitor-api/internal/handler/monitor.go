@@ -27,6 +27,7 @@ func (h *MonitorHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /monitors", h.List)
 	mux.HandleFunc("DELETE /monitors/{id}", h.Delete)
 	mux.HandleFunc("GET /monitors/{id}", h.GetByID)
+	mux.HandleFunc("PUT /monitors/{id}", h.Update)
 
 }
 
@@ -106,6 +107,36 @@ func (h *MonitorHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	writeJSON(w, http.StatusOK, monitor)
+}
+
+func (h *MonitorHandler) Update(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+
+	var req model.MonitorRequest
+	err = json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+
+	monitor, err := h.srv.Update(id, req)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrInvalidURL), errors.Is(err, service.ErrInvalidInterval), errors.Is(err, service.ErrInvalidID):
+			writeError(w, http.StatusBadRequest, err.Error())
+		case errors.Is(err, repository.ErrNotFound):
+			writeError(w, http.StatusNotFound, err.Error())
+		default:
+			writeError(w, http.StatusInternalServerError, "internal server error")
+		}
+		return
+	}
 	writeJSON(w, http.StatusOK, monitor)
 }
 

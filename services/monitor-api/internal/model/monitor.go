@@ -7,6 +7,7 @@ type Monitor struct {
 	URL       string    `json:"url"`
 	Interval  int       `json:"interval"`
 	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type MonitorRequest struct {
