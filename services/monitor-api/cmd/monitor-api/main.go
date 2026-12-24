@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/config"
@@ -30,6 +31,8 @@ func main() {
 	}
 
 	ctx := context.Background()
+	ctxTimeout, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dsn.String())
 	if err != nil {
@@ -37,7 +40,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := pool.Ping(ctx); err != nil {
+	if err := pool.Ping(ctxTimeout); err != nil {
 		log.Fatalf("ping db: %v", err)
 	}
 
@@ -48,7 +51,7 @@ func main() {
 	monitorHandler := handler.NewMonitorHandler(monitorSrv)
 
 	mux := http.NewServeMux()
-	
+
 	handler.NewHealthHandler(pool).RegisterRoutes(mux)
 	monitorHandler.RegisterRoutes(mux)
 

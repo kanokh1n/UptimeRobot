@@ -1,8 +1,6 @@
 package service
 
 import (
-	"net/url"
-
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/model"
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/repository"
 )
@@ -92,21 +90,4 @@ func (srv *MonitorService) Update(id int64, req model.MonitorRequest) (model.Mon
 		return model.Monitor{}, err
 	}
 	return monitor, nil
-}
-
-func validate(interval int, u string) error {
-	parsedURL, err := url.ParseRequestURI(u)
-	if err != nil {
-		return ErrInvalidURL
-	}
-
-	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
-		return ErrInvalidURL
-	}
-
-	if interval <= 0 {
-		return ErrInvalidInterval
-	}
-
-	return nil
 }
