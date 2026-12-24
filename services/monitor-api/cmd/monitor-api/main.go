@@ -1,10 +1,14 @@
 package main
 
 import (
-	"encoding/json"
+	"context"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/config"
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/handler"
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/repository"
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/service"
@@ -13,6 +17,30 @@ import (
 func main() {
 	log.Println("Starting server...")
 
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Unable to load config file: %v", err)
+	}
+
+	dsn := url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(cfg.DatabaseUser, cfg.DatabasePassword),
+		Host:   net.JoinHostPort(cfg.DatabaseHost, cfg.DatabasePort),
+		Path:   cfg.DatabaseName,
+	}
+
+	ctx := context.Background()
+
+	pool, err := pgxpool.New(ctx, dsn.String())
+	if err != nil {
+		log.Fatalf("Unable to connect to database: %v", err)
+	}
+	defer pool.Close()
+
+	if err := pool.Ping(ctx); err != nil {
+		log.Fatalf("ping db: %v", err)
+	}
+
 	monitorRepo := repository.NewMonitorRepository()
 
 	monitorSrv := service.NewMonitorService(monitorRepo)
@@ -20,12 +48,8 @@ func main() {
 	monitorHandler := handler.NewMonitorHandler(monitorSrv)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(map[string]string{"status": "ok"}); err != nil {
-			log.Printf("health: encode response: %v", err)
-		}
-	})
+	
+	handler.NewHealthHandler(pool).RegisterRoutes(mux)
 	monitorHandler.RegisterRoutes(mux)
 
 	log.Println("listening on :8080")

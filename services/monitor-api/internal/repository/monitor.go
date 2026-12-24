@@ -27,8 +27,9 @@ func (r *MonitorRepository) Create(monitor model.Monitor) (model.Monitor, error)
 	defer r.mu.Unlock()
 
 	monitor.ID = r.nextID
-	monitor.CreatedAt = time.Now()
-	monitor.UpdatedAt = time.Now()
+	now := time.Now()
+	monitor.CreatedAt = now
+	monitor.UpdatedAt = now
 
 	r.data[monitor.ID] = monitor
 	r.nextID++
