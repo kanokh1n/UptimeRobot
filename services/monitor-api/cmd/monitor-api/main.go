@@ -44,7 +44,7 @@ func main() {
 		log.Fatalf("ping db: %v", err)
 	}
 
-	monitorRepo := repository.NewMonitorRepository()
+	monitorRepo := repository.NewPostgresMonitorRepository(pool)
 
 	monitorSrv := service.NewMonitorService(monitorRepo)
 

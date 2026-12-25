@@ -39,7 +39,7 @@ func (h *MonitorHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	monitor, err := h.srv.Create(req)
+	monitor, err := h.srv.Create(r.Context(), req)
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidURL), errors.Is(err, service.ErrInvalidInterval):
@@ -53,7 +53,7 @@ func (h *MonitorHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MonitorHandler) List(w http.ResponseWriter, r *http.Request) {
-	monitors, err := h.srv.GetAll()
+	monitors, err := h.srv.GetAll(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
@@ -69,7 +69,7 @@ func (h *MonitorHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.srv.Delete(id)
+	err = h.srv.Delete(r.Context(), id)
 	if err != nil {
 		switch {
 		case errors.Is(err, repository.ErrNotFound):
@@ -93,7 +93,7 @@ func (h *MonitorHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	monitor, err := h.srv.GetByID(id)
+	monitor, err := h.srv.GetByID(r.Context(), id)
 	if err != nil {
 		switch {
 		case errors.Is(err, repository.ErrNotFound):
@@ -124,7 +124,7 @@ func (h *MonitorHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	monitor, err := h.srv.Update(id, req)
+	monitor, err := h.srv.Update(r.Context(), id, req)
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidURL), errors.Is(err, service.ErrInvalidInterval), errors.Is(err, service.ErrInvalidID):
