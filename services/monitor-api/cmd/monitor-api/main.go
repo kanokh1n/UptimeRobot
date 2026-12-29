@@ -2,59 +2,28 @@ package main
 
 import (
 	"context"
-	"log"
-	"net"
-	"net/http"
-	"net/url"
-	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/config"
-	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/handler"
-	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/repository"
-	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/service"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
-	log.Println("Starting server...")
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
 
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatalf("Unable to load config file: %v", err)
+		slog.Error("failed to read config", slog.Any("err", err))
+		os.Exit(1)
 	}
 
-	dsn := url.URL{
-		Scheme: "postgres",
-		User:   url.UserPassword(cfg.DatabaseUser, cfg.DatabasePassword),
-		Host:   net.JoinHostPort(cfg.DatabaseHost, cfg.DatabasePort),
-		Path:   cfg.DatabaseName,
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	err = run(ctx, cfg)
 
-	ctx := context.Background()
-	ctxTimeout, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
+	stop()
 
-	pool, err := pgxpool.New(ctx, dsn.String())
 	if err != nil {
-		log.Fatalf("Unable to connect to database: %v", err)
+		os.Exit(1)
 	}
-	defer pool.Close()
-
-	if err := pool.Ping(ctxTimeout); err != nil {
-		log.Fatalf("ping db: %v", err)
-	}
-
-	monitorRepo := repository.NewPostgresMonitorRepository(pool)
-
-	monitorSrv := service.NewMonitorService(monitorRepo)
-
-	monitorHandler := handler.NewMonitorHandler(monitorSrv)
-
-	mux := http.NewServeMux()
-
-	handler.NewHealthHandler(pool).RegisterRoutes(mux)
-	monitorHandler.RegisterRoutes(mux)
-
-	log.Println("listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
 }
