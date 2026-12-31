@@ -14,3 +14,8 @@ type MonitorRequest struct {
 	URL      string `json:"url"`
 	Interval int    `json:"interval"`
 }
+
+type MonitorAccessResponse struct {
+	URL    string `json:"url"`
+	Status bool   `json:"status"`
+}

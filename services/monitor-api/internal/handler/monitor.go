@@ -27,7 +27,7 @@ func (h *MonitorHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /monitors/{id}", h.Delete)
 	mux.HandleFunc("GET /monitors/{id}", h.GetByID)
 	mux.HandleFunc("PUT /monitors/{id}", h.Update)
-
+	mux.HandleFunc("GET /status", h.Status)
 }
 
 func (h *MonitorHandler) Create(w http.ResponseWriter, r *http.Request) {
