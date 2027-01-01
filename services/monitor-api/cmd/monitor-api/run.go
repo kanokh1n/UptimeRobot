@@ -42,6 +42,10 @@ func run(ctx context.Context, cfg config) error {
 
 	monitorSrv := service.NewMonitorService(monitorRepo)
 
+	go func() {
+		monitorSrv.StartCheck()
+	}()
+
 	monitorHandler := handler.NewMonitorHandler(monitorSrv)
 
 	mux := http.NewServeMux()

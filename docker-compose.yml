@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: monitor
+    container_name: monitor_db
     env_file:
       - .env
     ports:
@@ -13,5 +13,17 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+  monitor-api:
+    container_name: monitor-api
+    build: ./services/monitor-api
+    env_file:
+      - .env
+    environment:
+      DATABASE_HOST: postgres
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 volumes:
   postgres_data:
