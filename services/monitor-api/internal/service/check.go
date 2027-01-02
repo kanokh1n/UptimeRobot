@@ -25,15 +25,19 @@ func (srv *MonitorService) Accessibility(ctx context.Context) ([]model.MonitorAc
 		wg.Go(func() {
 			mar[i] = model.MonitorAccessResponse{
 				URL:    monitor.URL,
-				Status: IsUp(monitor.URL)}
+				Status: IsUp(ctx, monitor.URL)}
 		})
 	}
 	wg.Wait()
 	return mar, nil
 }
 
-func IsUp(url string) bool {
-	resp, err := client.Get(url)
+func IsUp(ctx context.Context, url string) bool {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return false
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return false
 	}
