@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,6 +18,7 @@ import (
 )
 
 func run(ctx context.Context, cfg config) error {
+	wg := sync.WaitGroup{}
 
 	dsn := url.URL{
 		Scheme: "postgres",
@@ -42,9 +44,9 @@ func run(ctx context.Context, cfg config) error {
 
 	monitorSrv := service.NewMonitorService(monitorRepo)
 
-	go func() {
-		monitorSrv.StartCheck()
-	}()
+	wg.Go(func(){
+		monitorSrv.StartCheck(ctx)
+	})
 
 	monitorHandler := handler.NewMonitorHandler(monitorSrv)
 
@@ -89,6 +91,7 @@ func run(ctx context.Context, cfg config) error {
 		return err
 	}
 
+	wg.Wait()
 	slog.Info("server shutdown complete")
 	return nil
 }

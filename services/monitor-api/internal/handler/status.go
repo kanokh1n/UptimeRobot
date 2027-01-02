@@ -17,7 +17,7 @@ var statusPage = template.Must(template.New("status").Parse(
 			{{end}}`))
 
 func (h *MonitorHandler) Status(w http.ResponseWriter, r *http.Request) {
-	monitors, err := h.srv.Accessibility(r.Context())
+	monitors, err := h.srv.LastResults(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return

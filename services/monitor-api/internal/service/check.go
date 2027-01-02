@@ -42,11 +42,44 @@ func IsUp(url string) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-func (srv *MonitorService) StartCheck() {
+func (srv *MonitorService) StartCheck(ctx context.Context) {
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
 
-	for range ticker.C {
-		slog.Info("проверяю сайты")
+	err := srv.Check(ctx)
+	if err != nil {
+		slog.Error("failed to access monitors: ", slog.Any("err", err))
 	}
+	for {
+		select {
+		case <-ticker.C:
+			err = srv.Check(ctx)
+			if err != nil {
+				slog.Error("failed to access monitors: ", slog.Any("err", err))
+			}
+		case <-ctx.Done():
+			slog.Info("проверки остановлены")
+			return
+		}
+	}
+}
+
+func (srv *MonitorService) Check(ctx context.Context) error {
+	monitors, err := srv.Accessibility(ctx)
+	if err != nil {
+		return err
+	}
+
+	srv.mu.Lock()
+	srv.last = monitors
+	srv.mu.Unlock()
+	slog.Info("сайты проверены", slog.Int("count", len(monitors)))
+	return nil
+}
+
+func (srv *MonitorService) LastResults(ctx context.Context) ([]model.MonitorAccessResponse, error) {
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	monitors := srv.last
+	return monitors, nil
 }

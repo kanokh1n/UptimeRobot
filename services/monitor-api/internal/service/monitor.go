@@ -2,11 +2,14 @@ package service
 
 import (
 	"context"
+	"sync"
 
 	"github.com/kanokh1n/UptimeRobot/services/monitor-api/internal/model"
 )
 
 type MonitorService struct {
+	mu   sync.Mutex
+	last []model.MonitorAccessResponse
 	repo MonitorRepository
 }
 
